@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ShotTrim">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>ShotTrim</title>
+<style>
+:root{--bg:#f5f5f2;--panel:#fff;--text:#1c1c1e;--sub:#6b6b70;--line:#e2e2de;--accent:#2f6fed;--warn:#e8890c;--warnbg:#fff4e5;--danger:#d63b3b}
+@media (prefers-color-scheme:dark){:root{--bg:#111113;--panel:#1c1c1f;--text:#f2f2f4;--sub:#9a9aa2;--line:#2e2e33;--accent:#5b8cff;--warn:#ffa938;--warnbg:#33260f;--danger:#ff6b6b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+button{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.4}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1;letter-spacing:.02em}
+.stats{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--sub);min-height:24px}
+.stats b{color:var(--text)}
+.stats .w b{color:var(--warn)}
+.stats label{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--text)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--warn);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:12px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.need{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.thumb{background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;cursor:pointer;padding:4px}
+.thumb canvas{max-width:100%;max-height:100%;display:block}
+.meta{padding:6px 8px 8px;font-size:12px}
+.chk{display:flex;align-items:center;gap:6px;font-weight:600}
+.card.need .chk{color:var(--warn)}
+.reason{color:var(--sub);font-size:11px;margin-top:3px;line-height:1.35}
+.empty{padding:60px 24px;text-align:center;color:var(--sub);line-height:1.8}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px}
+.bottombar button{flex:1}
+#status{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--text);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;display:none}
+/* editor */
+#editor{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column;color:#fff}
+#editor.open{display:flex}
+.etop{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+.etop button{background:#ffffff1a;border-color:#ffffff22;color:#fff;padding:8px 12px}
+.ecount{flex:1;text-align:center;font-size:14px}
+.echk{display:flex;align-items:center;gap:6px;font-size:14px;color:#ffb648;padding:0 4px}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none}
+#edimg{position:absolute;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
+#box{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.62);pointer-events:none}
+.hd{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+.hd i{display:block;background:#fff;border-radius:3px;box-shadow:0 0 0 1px #0006}
+.hd.t,.hd.b{left:50%;width:84px;height:44px;margin-left:-42px}
+.hd.t{top:-22px}.hd.b{bottom:-22px}
+.hd.t i,.hd.b i{width:44px;height:6px}
+.hd.l,.hd.r{top:50%;width:44px;height:84px;margin-top:-42px}
+.hd.l{left:-22px}.hd.r{right:-22px}
+.hd.l i,.hd.r i{width:6px;height:44px}
+#loupe{position:absolute;top:8px;right:8px;width:200px;height:100px;border:2px solid #fff;border-radius:8px;background:#222;display:none;image-rendering:pixelated}
+.ctrl{background:#141416;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #2a2a2e}
+.reasons{font-size:12px;color:#ffb648;min-height:16px;margin-bottom:8px;line-height:1.4}
+.nudges{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.nudge{display:flex;align-items:center;background:#ffffff10;border-radius:10px;padding:3px}
+.nudge span{flex:1;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.nudge button{padding:6px 14px;background:#ffffff1c;color:#fff;border-color:transparent;font-size:17px;line-height:1;user-select:none;-webkit-user-select:none}
+.eact{display:flex;gap:8px;margin-top:8px}
+.eact button{flex:1;background:#ffffff1a;border-color:#ffffff22;color:#fff}
+.eact button.primary{background:var(--accent);border-color:var(--accent)}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:25;background:#0008;display:none;align-items:flex-end}
+#sheet.open{display:flex}
+.sbody{width:100%;background:var(--panel);border-radius:16px 16px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.sbody h2{font-size:17px;margin:0 0 8px}
+.sbody p{margin:0 0 12px;font-size:14px;color:var(--sub);line-height:1.6}
+.sbody .warnbox{background:var(--warnbg);color:var(--warn);padding:8px 10px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.sbtns{display:flex;flex-direction:column;gap:8px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>ShotTrim</h1>
+    <button class="danger" id="clear">全部消す</button>
+    <button class="primary" id="pick">画像を選ぶ</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<main class="grid" id="grid"></main>
+<div class="empty" id="empty">「画像を選ぶ」からスクリーンショットをまとめて選択してください。<br>画像ごとに上下左右の余白を自動で判定します。<br>判定があやしい画像には「要確認」のチェックが付きます。</div>
+<div class="bottombar"><button class="primary" id="save" disabled>まとめて保存</button></div>
+<div id="status"></div>
+
+<div id="editor">
+  <div class="etop">
+    <button id="eclose">閉じる</button>
+    <button id="eprev">‹</button>
+    <div class="ecount" id="ecount"></div>
+    <button id="enext">›</button>
+    <label class="echk"><input type="checkbox" id="eneed">要確認</label>
+  </div>
+  <div id="stage">
+    <img id="edimg" alt="">
+    <div id="box">
+      <div class="hd t" data-e="t"><i></i></div>
+      <div class="hd b" data-e="b"><i></i></div>
+      <div class="hd l" data-e="l"><i></i></div>
+      <div class="hd r" data-e="r"><i></i></div>
+    </div>
+    <canvas id="loupe" width="400" height="200"></canvas>
+  </div>
+  <div class="ctrl">
+    <div class="reasons" id="ereasons"></div>
+    <div class="nudges">
+      <div class="nudge"><button data-e="t" data-d="-1">−</button><span id="vt"></span><button data-e="t" data-d="1">＋</button></div>
+      <div class="nudge"><button data-e="b" data-d="-1">−</button><span id="vb"></span><button data-e="b" data-d="1">＋</button></div>
+      <div class="nudge"><button data-e="l" data-d="-1">−</button><span id="vl"></span><button data-e="l" data-d="1">＋</button></div>
+      <div class="nudge"><button data-e="r" data-d="-1">−</button><span id="vr"></span><button data-e="r" data-d="1">＋</button></div>
+    </div>
+    <div class="eact">
+      <button id="eauto">自動判定に戻す</button>
+      <button class="primary" id="eok">確定して次の要確認へ</button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet">
+  <div class="sbody">
+    <h2 id="stitle">保存の準備中…</h2>
+    <div class="warnbox" id="swarn" hidden></div>
+    <div class="bar"><i id="sbar"></i></div>
+    <p id="smsg"></p>
+    <div class="sbtns">
+      <button class="primary" id="sshare" hidden>写真に保存（共有シート）</button>
+      <button id="szip" hidden>ZIPで「ファイル」に保存</button>
+      <button class="danger" id="sdone" hidden>保存が終わったので全部消す</button>
+      <button id="scancel">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script id="core">
+// ===== 余白判定（画像ごと・上下左右） =====
+function close(a,b,t){t=t||22;return Math.abs(a.r-b.r)<t&&Math.abs(a.g-b.g)<t&&Math.abs(a.b-b.b)<t}
+function lowSat(c){const mx=Math.max(c.r,c.g,c.b),mn=Math.min(c.r,c.g,c.b);return mx<48||(mx-mn)/mx<0.15}
+function lineStats(px,w,isRow,idx,a0,a1,step,hist,touched){
+  let n=0,tc=0,t,o,b;
+  for(t=a0;t<a1;t+=step){o=isRow?(idx*w+t)<<2:(t*w+idx)<<2;b=((px[o]&240)<<4)|(px[o+1]&240)|(px[o+2]>>4);if(hist[b]===0)touched[tc++]=b;hist[b]++;n++}
+  let mb=touched[0],mc=0;
+  for(let i=0;i<tc;i++){b=touched[i];if(hist[b]>mc){mc=hist[b];mb=b}hist[b]=0}
+  let sr=0,sg=0,sb=0;
+  for(t=a0;t<a1;t+=step){o=isRow?(idx*w+t)<<2:(t*w+idx)<<2;b=((px[o]&240)<<4)|(px[o+1]&240)|(px[o+2]>>4);if(b===mb){sr+=px[o];sg+=px[o+1];sb+=px[o+2]}}
+  const r=sr/mc,g=sg/mc,bl=sb/mc;let busy=0;
+  for(t=a0;t<a1;t+=step){o=isRow?(idx*w+t)<<2:(t*w+idx)<<2;if(Math.abs(px[o]-r)>28||Math.abs(px[o+1]-g)>28||Math.abs(px[o+2]-bl)>28)busy++}
+  return {r,g,b:bl,busy:busy/n};
+}
+function lineDiff(px,w,isRow,i1,i2,a0,a1,step){
+  let s=0,n=0;
+  for(let t=a0;t<a1;t+=step){const o1=isRow?(i1*w+t)<<2:(t*w+i1)<<2,o2=isRow?(i2*w+t)<<2:(t*w+i2)<<2;
+    s+=Math.max(Math.abs(px[o1]-px[o2]),Math.abs(px[o1+1]-px[o2+1]),Math.abs(px[o1+2]-px[o2+2]));n++}
+  return s/n;
+}
+// 上下：単色の帯・文字やアイコンがまばらなUI行を外側から剥がし、密度の高い行が続く所を内容の始まりとする
+function scanRows(rows,h,dir,W){
+  const bg=rows[dir>0?0:h-1];let run=0,sparse=0,foreign=0,fRun=0;const lim=Math.floor(h*0.6);
+  for(let i=0;i<lim;i++){
+    const s=rows[dir>0?i:h-1-i];const neutral=close(s,bg)||lowSat(s);
+    let c=2;if(neutral){c=s.busy<0.04?0:(s.busy<0.30?1:2)}
+    if(c===2){run++;if(run>=W)return {cut:i-W+1,sparse,foreign:foreign-0};}
+    else{run=0;if(c===1)sparse++;if(!close(s,bg))foreign++}
+  }
+  return null;
+}
+// 左右：単色の帯だけを剥がす
+function scanCols(cols,w,dir,W){
+  const bg=cols[dir>0?0:w-1];let run=0;const lim=Math.floor(w*0.45);
+  for(let i=0;i<lim;i++){const c=cols[dir>0?i:w-1-i];const uni=c.busy<0.04&&(close(c,bg)||lowSat(c));
+    if(!uni){run++;if(run>=W)return i-W+1}else run=0}
+  return null;
+}
+function detect(px,w,h){
+  const hist=new Uint16Array(4096),touched=new Uint16Array(4096);const flags=[];
+  const sx=Math.max(1,Math.floor(w/360));
+  const rows=new Array(h);for(let y=0;y<h;y++)rows[y]=lineStats(px,w,true,y,0,w,sx,hist,touched);
+  const W=Math.max(3,Math.round(h*0.012));
+  const T=scanRows(rows,h,1,W),B=scanRows(rows,h,-1,W);
+  let t=T?T.cut:0,b=B?B.cut:0;
+  if(!T)flags.push('上の境界が見つかりません');
+  if(!B)flags.push('下の境界が見つかりません');
+  if(h-t-b<h*0.15){flags.push('残る範囲が小さすぎるため全体を表示');t=0;b=0}
+  const tall=h/w>1.8;
+  if(T){
+    if(T.sparse>h*0.18)flags.push('上部にUIと見分けにくい領域があります');
+    if(T.foreign>h*0.10)flags.push('上部でUIと違う色の領域も切っています');
+    if(t>0&&lineDiff(px,w,true,t-1,t,0,w,sx)<12)flags.push('上の境界がはっきりしません');
+    if(t===0&&tall)flags.push('上に余白が見つかりません');
+  }
+  if(B){
+    if(B.sparse>h*0.18)flags.push('下部にUIと見分けにくい領域があります');
+    if(B.foreign>h*0.10)flags.push('下部でUIと違う色の領域も切っています');
+    if(b>0&&lineDiff(px,w,true,h-b,h-b-1,0,w,sx)<12)flags.push('下の境界がはっきりしません');
+    if(b===0&&tall)flags.push('下に余白が見つかりません');
+  }
+  const y0=t,y1=h-b,sy=Math.max(1,Math.floor((y1-y0)/360));
+  const cols=new Array(w);for(let x=0;x<w;x++)cols[x]=lineStats(px,w,false,x,y0,y1,sy,hist,touched);
+  const Wc=Math.max(3,Math.round(w*0.01));
+  let l=scanCols(cols,w,1,Wc),r=scanCols(cols,w,-1,Wc);
+  if(l===null||r===null){flags.push('左右の境界が見つかりません');l=l||0;r=r||0}
+  if(w-l-r<w*0.15){flags.push('左右の判定が不自然なため全幅を使用');l=0;r=0}
+  if(l>0&&lineDiff(px,w,false,l-1,l,y0,y1,sy)<12)flags.push('左の境界がはっきりしません');
+  if(r>0&&lineDiff(px,w,false,w-r,w-r-1,y0,y1,sy)<12)flags.push('右の境界がはっきりしません');
+  if(Math.abs(l-r)>w*0.03)flags.push('左右の余白が非対称です');
+  return {crop:{t,b,l,r},flags};
+}
+</script>
+
+<script>
+const $=s=>document.querySelector(s);
+let items=[],nextId=1,needOnly=false,prepared=null;
+const work=document.createElement('canvas');
+const wctx=work.getContext('2d',{willReadFrequently:true});
+let xctx;try{xctx=document.createElement('canvas').getContext('2d',{colorSpace:'display-p3'})}catch(e){}
+if(!xctx)xctx=document.createElement('canvas').getContext('2d');
+
+function status(msg){const s=$('#status');if(msg){s.textContent=msg;s.style.display='block'}else s.style.display='none'}
+async function loadImg(url){const img=new Image();img.src=url;await img.decode();return img}
+
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(files.length)await addFiles(files)};
+
+async function addFiles(files){
+  $('#pick').disabled=true;let failed=0;
+  for(let i=0;i<files.length;i++){
+    status(`解析中 ${i+1} / ${files.length}`);
+    const f=files[i],url=URL.createObjectURL(f);
+    try{
+      const img=await loadImg(url);const w=img.naturalWidth,h=img.naturalHeight;
+      work.width=w;work.height=h;wctx.drawImage(img,0,0);
+      const res=detect(wctx.getImageData(0,0,w,h).data,w,h);
+      const it={id:nextId++,name:f.name||`image${nextId}.png`,type:f.type,url,w,h,auto:{...res.crop},crop:{...res.crop},flags:res.flags,need:res.flags.length>0,thumb:document.createElement('canvas')};
+      drawThumb(it,img);items.push(it);
+    }catch(err){URL.revokeObjectURL(url);failed++;console.error(err)}
+    await new Promise(r=>setTimeout(r,0));
+  }
+  work.width=work.height=1;status('');$('#pick').disabled=false;render();
+  if(failed)alert(`${failed}枚は読み込めませんでした`);
+}
+function drawThumb(it,img){
+  const c=it.crop,cw=it.w-c.l-c.r,ch=it.h-c.t-c.b,s=Math.min(240/cw,320/ch,1);
+  const cv=it.thumb;cv.width=Math.max(1,Math.round(cw*s));cv.height=Math.max(1,Math.round(ch*s));
+  const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,c.l,c.t,cw,ch,0,0,cv.width,cv.height);
+}
+function render(){
+  const g=$('#grid');g.innerHTML='';
+  const n=items.length,need=items.filter(i=>i.need).length;
+  $('#empty').style.display=n?'none':'block';$('#save').disabled=!n;
+  $('#stats').innerHTML=n?`<span><b>${n}</b>枚</span><span class="w">要確認 <b>${need}</b>枚</span><label><input type="checkbox" id="needonly"${needOnly?' checked':''}>要確認だけ表示</label>`:'';
+  if(n)$('#needonly').onchange=e=>{needOnly=e.target.checked;render()};
+  items.forEach((it,idx)=>{
+    if(needOnly&&!it.need)return;
+    const card=document.createElement('div');card.className='card'+(it.need?' need':'');
+    const th=document.createElement('div');th.className='thumb';th.appendChild(it.thumb);th.onclick=()=>openEditor(idx);
+    const meta=document.createElement('div');meta.className='meta';
+    const lab=document.createElement('label');lab.className='chk';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=it.need;cb.onchange=()=>{it.need=cb.checked;render()};
+    lab.append(cb,'要確認');meta.appendChild(lab);
+    if(it.need&&it.flags.length){const r=document.createElement('div');r.className='reason';r.textContent=it.flags[0]+(it.flags.length>1?` ほか${it.flags.length-1}件`:'');meta.appendChild(r)}
+    card.append(th,meta);g.appendChild(card);
+  });
+}
+
+// ===== 編集画面 =====
+let cur=-1,view={s:1,ox:0,oy:0};const edImg=$('#edimg'),box=$('#box'),loupe=$('#loupe');
+async function openEditor(idx){
+  leaveCurrent();cur=idx;const it=items[idx];
+  $('#editor').classList.add('open');document.body.classList.add('lock');
+  edImg.src=it.url;try{await edImg.decode()}catch(e){}
+  layout();
+  $('#ecount').textContent=`${idx+1} / ${items.length}`;
+  $('#eneed').checked=it.need;
+  $('#ereasons').textContent=it.flags.length?'⚠ '+it.flags.join(' / '):'自動判定に問題は見つかりませんでした';
+}
+function leaveCurrent(){if(cur>=0&&items[cur]&&edImg.complete&&edImg.naturalWidth)drawThumb(items[cur],edImg)}
+function closeEditor(){leaveCurrent();cur=-1;$('#editor').classList.remove('open');document.body.classList.remove('lock');render()}
+function layout(){
+  if(cur<0)return;const it=items[cur],st=$('#stage').getBoundingClientRect(),pad=28;
+  const s=Math.min((st.width-pad*2)/it.w,(st.height-pad*2)/it.h);
+  view={s,ox:(st.width-it.w*s)/2,oy:(st.height-it.h*s)/2};
+  Object.assign(edImg.style,{left:view.ox+'px',top:view.oy+'px',width:it.w*s+'px',height:it.h*s+'px'});
+  drawBox();
+}
+function drawBox(){
+  const it=items[cur],c=it.crop,s=view.s;
+  Object.assign(box.style,{left:view.ox+c.l*s+'px',top:view.oy+c.t*s+'px',width:(it.w-c.l-c.r)*s+'px',height:(it.h-c.t-c.b)*s+'px'});
+  $('#vt').textContent=`上 ${c.t}px`;$('#vb').textContent=`下 ${c.b}px`;$('#vl').textContent=`左 ${c.l}px`;$('#vr').textContent=`右 ${c.r}px`;
+}
+function setEdge(e,v){
+  const it=items[cur],c=it.crop,min=20;v=Math.round(v);
+  const max=e==='t'?it.h-c.b-min:e==='b'?it.h-c.t-min:e==='l'?it.w-c.r-min:it.w-c.l-min;
+  c[e]=Math.max(0,Math.min(max,v));drawBox();
+}
+function drawLoupe(e){
+  const it=items[cur],c=it.crop,x=loupe.getContext('2d');x.imageSmoothingEnabled=false;
+  const sw=100,sh=50;let cx,cy;
+  if(e==='t'||e==='b'){cx=(c.l+it.w-c.r)/2;cy=e==='t'?c.t:it.h-c.b}else{cy=(c.t+it.h-c.b)/2;cx=e==='l'?c.l:it.w-c.r}
+  x.fillStyle='#222';x.fillRect(0,0,400,200);
+  x.drawImage(edImg,cx-sw/2,cy-sh/2,sw,sh,0,0,400,200);
+  x.strokeStyle='#ff3b30';x.lineWidth=2;x.beginPath();
+  if(e==='t'||e==='b'){x.moveTo(0,100);x.lineTo(400,100)}else{x.moveTo(200,0);x.lineTo(200,200)}x.stroke();
+  loupe.style.display='block';
+}
+document.querySelectorAll('.hd').forEach(hd=>{
+  let sx,sy,sv;const e=hd.dataset.e;
+  hd.addEventListener('pointerdown',ev=>{ev.preventDefault();hd.setPointerCapture(ev.pointerId);sx=ev.clientX;sy=ev.clientY;sv=items[cur].crop[e];drawLoupe(e)});
+  hd.addEventListener('pointermove',ev=>{if(!hd.hasPointerCapture(ev.pointerId))return;
+    const dx=(ev.clientX-sx)/view.s,dy=(ev.clientY-sy)/view.s;
+    setEdge(e,e==='t'?sv+dy:e==='b'?sv-dy:e==='l'?sv+dx:sv-dx);drawLoupe(e)});
+  const end=()=>{loupe.style.display='none'};
+  hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+});
+document.querySelectorAll('.nudge button').forEach(btn=>{
+  const e=btn.dataset.e,d=+btn.dataset.d;let tm,iv;
+  const step=()=>{setEdge(e,items[cur].crop[e]+d);drawLoupe(e)};
+  const stop=()=>{clearTimeout(tm);clearInterval(iv);loupe.style.display='none'};
+  btn.addEventListener('pointerdown',ev=>{ev.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,40)},350)});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>btn.addEventListener(t,stop));
+});
+$('#eclose').onclick=closeEditor;
+$('#eprev').onclick=()=>{if(cur>0)openEditor(cur-1)};
+$('#enext').onclick=()=>{if(cur<items.length-1)openEditor(cur+1)};
+$('#eneed').onchange=e=>{items[cur].need=e.target.checked};
+$('#eauto').onclick=()=>{items[cur].crop={...items[cur].auto};drawBox()};
+$('#eok').onclick=()=>{
+  items[cur].need=false;$('#eneed').checked=false;
+  const n=items.length;for(let k=1;k<n;k++){const j=(cur+k)%n;if(items[j].need){openEditor(j);return}}
+  closeEditor();
+};
+addEventListener('resize',()=>{if(cur>=0)layout()});
+
+// ===== 保存 =====
+const EXT={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+async function makeFiles(){
+  const out=[],used=new Set(),cv=xctx.canvas;
+  for(let i=0;i<items.length;i++){
+    $('#sbar').style.width=((i+1)/items.length*100)+'%';$('#smsg').textContent=`書き出し中 ${i+1} / ${items.length}`;
+    const it=items[i],img=await loadImg(it.url),c=it.crop,cw=it.w-c.l-c.r,ch=it.h-c.t-c.b;
+    cv.width=cw;cv.height=ch;xctx.drawImage(img,c.l,c.t,cw,ch,0,0,cw,ch);
+    const type=EXT[it.type]?it.type:'image/png';
+    const blob=await new Promise(r=>cv.toBlob(r,type,0.95));
+    const base=it.name.replace(/\.[^.]+$/,'');let name=`${base}_trim.${EXT[blob.type]||'png'}`,k=2;
+    while(used.has(name))name=`${base}_trim_${k++}.${EXT[blob.type]||'png'}`;used.add(name);
+    out.push(new File([blob],name,{type:blob.type}));
+    await new Promise(r=>setTimeout(r,0));
+  }
+  cv.width=cv.height=1;return out;
+}
+$('#save').onclick=async()=>{
+  if(!items.length)return;prepared=null;
+  $('#sheet').classList.add('open');$('#stitle').textContent='保存の準備中…';
+  ['#sshare','#szip','#sdone'].forEach(s=>$(s).hidden=true);
+  const need=items.filter(i=>i.need).length;const w=$('#swarn');
+  w.hidden=!need;w.textContent=`要確認のチェックが残っている画像が${need}枚あります。そのまま書き出します。`;
+  try{prepared=await makeFiles()}catch(e){$('#smsg').textContent='書き出しに失敗しました：'+e.message;return}
+  $('#stitle').textContent=`${prepared.length}枚の準備ができました`;
+  const canShare=navigator.canShare&&navigator.canShare({files:prepared});
+  $('#smsg').textContent=canShare?'共有シートで「画像を保存」を選ぶと、写真アプリにまとめて保存されます。':'この環境では共有シートが使えないため、ZIPで保存してください。';
+  $('#sshare').hidden=!canShare;$('#szip').hidden=false;$('#sdone').hidden=false;
+};
+$('#sshare').onclick=async()=>{try{await navigator.share({files:prepared})}catch(e){if(e.name!=='AbortError')alert('共有できませんでした：'+e.message)}};
+$('#szip').onclick=async()=>{
+  const blob=await makeZip(prepared),a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');
+  a.href=URL.createObjectURL(blob);a.download=`shottrim_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.zip`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+};
+$('#scancel').onclick=()=>{$('#sheet').classList.remove('open');prepared=null};
+$('#sdone').onclick=()=>{$('#sheet').classList.remove('open');clearAll(true)};
+$('#clear').onclick=()=>clearAll(false);
+function clearAll(skipConfirm){
+  if(!items.length)return;
+  if(!skipConfirm&&!confirm(`${items.length}枚をすべて消去しますか？`))return;
+  items.forEach(i=>URL.revokeObjectURL(i.url));items=[];prepared=null;needOnly=false;render();
+}
+
+// ZIP（無圧縮）
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function makeZip(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;const d=new Date();
+  const dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const data=new Uint8Array(await f.arrayBuffer()),name=enc.encode(f.name),crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+    parts.push(lh.buffer,name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    central.push(ch.buffer,name);off+=30+name.length+data.length;
+  }
+  const cs=central.reduce((s,p)=>s+p.byteLength,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end.buffer],{type:'application/zip'});
+}
+render();
+</script>
+</body>
+</html>
