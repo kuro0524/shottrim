@@ -166,12 +166,32 @@ function lineDiff(px,w,isRow,i1,i2,a0,a1,step){
 }
 // 上下：単色の帯・文字やアイコンがまばらなUI行を外側から剥がし、密度の高い行が続く所を内容の始まりとする
 function scanRows(rows,h,dir,W){
-  const bg=rows[dir>0?0:h-1];let run=0,sparse=0,foreign=0,fRun=0;const lim=Math.floor(h*0.6);
-  for(let i=0;i<lim;i++){
-    const s=rows[dir>0?i:h-1-i];const neutral=close(s,bg)||lowSat(s);
-    let c=2;if(neutral){c=s.busy<0.04?0:(s.busy<0.30?1:2)}
-    if(c===2){run++;if(run>=W)return {cut:i-W+1,sparse,foreign:foreign-0};}
-    else{run=0;if(c===1)sparse++;if(!close(s,bg))foreign++}
+  const bg=rows[dir>0?0:h-1],lim=Math.floor(h*0.6);
+  const maxSparse=Math.max(W*2,Math.round(h*0.04)),maxIsland=Math.round(h*0.07),resume=Math.max(W,Math.round(h*0.015));
+  const row=i=>rows[dir>0?i:h-1-i];
+  const cls=i=>{const s=row(i);if(!(close(s,bg)||lowSat(s)))return 2;return s.busy<0.04?0:(s.busy<0.30?1:2)};
+  const isBg=i=>cls(i)===0&&close(row(i),bg);
+  let sparse=0,foreign=0,islands=0,sRun=0,sStart=0,i=0,lastBg=-1;
+  const minF=Math.round(h*0.01);
+  // UIの背景色が途切れたあと、違う色の帯がそのまま写真につながる場合は、途切れた所を境界にする
+  const fin=cut=>(cut-(lastBg+1)>=minF)?{cut:lastBg+1,sparse,foreign:foreign-(cut-lastBg-1),islands,shifted:true}:{cut,sparse,foreign,islands};
+  while(i<lim){
+    const c=cls(i);
+    if(c===2){
+      let j=i;while(j<lim&&cls(j)!==0)j++;
+      const dense=j-i;
+      if(dense<W){sparse+=dense;sRun=0;i=j;continue}
+      // サムネイル列などの短いUIの塊：その先にUIの背景色の帯が続けば飛ばして続行
+      let k=j;while(k<lim&&isBg(k))k++;
+      if(dense<=maxIsland&&k-j>=resume){islands++;sRun=0;lastBg=k-1;i=k;continue}
+      return fin(i);
+    }
+    if(c===1){if(sRun===0)sStart=i;sRun++;sparse++;
+      // 「まばらな行」が長く続くのはUIではなく写真（暗い被写体など）
+      if(sRun>maxSparse){sparse-=sRun;return fin(sStart)}
+    }else sRun=0;
+    if(!close(row(i),bg))foreign++;else lastBg=i;
+    i++;
   }
   return null;
 }
@@ -194,12 +214,14 @@ function detect(px,w,h){
   if(h-t-b<h*0.15){flags.push('残る範囲が小さすぎるため全体を表示');t=0;b=0}
   const tall=h/w>1.8;
   if(T){
+    if(T.shifted)flags.push('上の境界付近の色が背景と違います');
     if(T.sparse>h*0.18)flags.push('上部にUIと見分けにくい領域があります');
     if(T.foreign>h*0.10)flags.push('上部でUIと違う色の領域も切っています');
     if(t>0&&lineDiff(px,w,true,t-1,t,0,w,sx)<12)flags.push('上の境界がはっきりしません');
     if(t===0&&tall)flags.push('上に余白が見つかりません');
   }
   if(B){
+    if(B.shifted)flags.push('下の境界付近の色が背景と違います');
     if(B.sparse>h*0.18)flags.push('下部にUIと見分けにくい領域があります');
     if(B.foreign>h*0.10)flags.push('下部でUIと違う色の領域も切っています');
     if(b>0&&lineDiff(px,w,true,h-b,h-b-1,0,w,sx)<12)flags.push('下の境界がはっきりしません');
